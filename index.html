@@ -654,7 +654,12 @@
                 <circle cx="465" cy="95" r="34" fill="#e0f2fe" opacity="0.9"/>
                 <text x="300" y="365" fill="#cbd5e1" font-family="sans-serif" font-size="16" text-anchor="middle" opacity="0.9">Beispiel-Vorschau · Cyber-Berglandschaft</text>
             </svg>`;
-            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+            try {
+                // Base64-Kodierung für maximale Kompatibilität auf Android/iOS/Desktop
+                return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+            } catch (e) {
+                return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+            }
         }
 
         // Standard-Kategorien
@@ -819,6 +824,32 @@
             });
         }
 
+        function getAllImagesCount() {
+            return state.prompts.reduce((sum, p) => sum + ((p.images && p.images.length) || 0), 0);
+        }
+
+        function updateImagesTabBadge() {
+            const badge = document.getElementById('imagesTabBadge');
+            if (badge) badge.textContent = getAllImagesCount();
+        }
+
+        function updateImageCatFilterButton() {
+            const badge = document.getElementById('imageCatFilterCountBadge');
+            const logicBtn = document.getElementById('imageFilterLogicBtn');
+            const count = state.selectedCategoryIds.length;
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+            if (logicBtn) {
+                logicBtn.textContent = state.filterLogic === 'AND' ? 'UND' : 'ODER';
+            }
+        }
+
         /* -------------------- Rendering -------------------- */
         function getFilteredPrompts() {
             const q = state.searchQuery.trim().toLowerCase();
@@ -884,35 +915,13 @@
                         else state.selectedCategoryIds.push(id);
                     }
                     renderFilterBar();
+                    updateImageCatFilterButton();
+                    if (state.activeView === 'images') {
+                        renderImageCategoryCheckboxes();
+                    }
                     renderCurrentView();
                 });
             });
-        }
-
-        function getAllImagesCount() {
-            return state.prompts.reduce((sum, p) => sum + ((p.images && p.images.length) || 0), 0);
-        }
-
-        function updateImagesTabBadge() {
-            const badge = document.getElementById('imagesTabBadge');
-            if (badge) badge.textContent = getAllImagesCount();
-        }
-
-        function updateImageCatFilterButton() {
-            const btnLabel = document.getElementById('imageCatFilterBtnLabel');
-            const badge = document.getElementById('imageCatFilterCountBadge');
-            const logicBtn = document.getElementById('imageFilterLogicBtn');
-            const count = state.selectedCategoryIds.length;
-            if (btnLabel) {
-                btnLabel.textContent = count > 0 ? 'Kategorien' : 'Kategorien filtern';
-            }
-            if (badge) {
-                badge.textContent = count;
-                badge.classList.toggle('hidden', count === 0);
-            }
-            if (logicBtn) {
-                logicBtn.textContent = state.filterLogic === 'AND' ? 'UND' : 'ODER';
-            }
         }
 
         function renderImageCategoryCheckboxes() {
@@ -976,8 +985,10 @@
 
             if (state.activeView === 'images') {
                 promptGrid.classList.add('hidden');
+                promptGrid.style.display = 'none';
                 imageGallery.classList.remove('hidden');
                 imageGallery.classList.add('grid');
+                imageGallery.style.display = 'grid';
                 imageSortWrapper.classList.remove('hidden');
                 imageSortWrapper.classList.add('flex');
 
@@ -991,7 +1002,9 @@
             } else {
                 imageGallery.classList.add('hidden');
                 imageGallery.classList.remove('grid');
+                imageGallery.style.display = 'none';
                 promptGrid.classList.remove('hidden');
+                promptGrid.style.display = '';
                 imageSortWrapper.classList.add('hidden');
                 imageSortWrapper.classList.remove('flex');
                 const panel = document.getElementById('imageCatFilterPanel');
@@ -1123,11 +1136,16 @@
             const countLabel = document.getElementById('promptCountLabel');
             if (!gallery) return;
 
+            gallery.classList.remove('hidden');
+            gallery.classList.add('grid');
+            gallery.style.display = 'grid';
+
             const filteredPrompts = getFilteredPrompts();
             const items = [];
 
             filteredPrompts.forEach(p => {
                 (p.images || []).forEach(img => {
+                    if (!img || !img.dataUrl) return;
                     items.push({
                         ...img,
                         promptId: p.id,
@@ -1184,10 +1202,16 @@
                     .find(Boolean);
 
                 return `
-                    <button type="button" data-gallery-idx="${idx}"
-                        class="group relative block w-full aspect-square min-h-[140px] rounded-2xl overflow-hidden bg-slate-200 dark:bg-m3-surfaceContainerDark border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all shadow-sm hover:shadow-md text-left tap-active">
+                    <div role="button" tabindex="0" data-gallery-idx="${idx}"
+                        style="position: relative; aspect-ratio: 1 / 1; min-height: 150px; width: 100%;"
+                        class="group block rounded-2xl overflow-hidden bg-slate-200 dark:bg-m3-surfaceContainerDark border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all shadow-sm hover:shadow-md text-left cursor-pointer tap-active">
                         <img src="${item.dataUrl}" alt="${escapeHtml(item.name || item.promptTitle)}"
-                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 block">
+                            style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"
+                            onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');"
+                            class="group-hover:scale-105 transition-transform duration-300 block">
+                        <div class="hidden absolute inset-0 flex flex-col items-center justify-center p-2 text-center text-slate-500 dark:text-slate-400 text-[11px]">
+                            <span>Bild nicht lesbar</span>
+                        </div>
                         <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent text-white">
                             <p class="text-[11px] font-semibold truncate">${escapeHtml(item.promptTitle)}</p>
                             ${firstCat ? `<span class="inline-flex items-center gap-1 mt-0.5 text-[10px] text-white/90">
@@ -1195,13 +1219,19 @@
                                 <span class="truncate">${escapeHtml(firstCat.name)}</span>
                             </span>` : ''}
                         </div>
-                    </button>
+                    </div>
                 `;
             }).join('');
 
             gallery.querySelectorAll('[data-gallery-idx]').forEach(el => {
                 el.addEventListener('click', () => {
                     openLightbox(items, parseInt(el.getAttribute('data-gallery-idx'), 10));
+                });
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openLightbox(items, parseInt(el.getAttribute('data-gallery-idx'), 10));
+                    }
                 });
             });
         }
