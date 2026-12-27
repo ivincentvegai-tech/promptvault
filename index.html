@@ -1185,9 +1185,9 @@
 
                 return `
                     <button type="button" data-gallery-idx="${idx}"
-                        class="group relative aspect-square rounded-2xl overflow-hidden bg-slate-200 dark:bg-m3-surfaceContainerDark border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all shadow-sm hover:shadow-md text-left tap-active">
+                        class="group relative block w-full aspect-square min-h-[140px] rounded-2xl overflow-hidden bg-slate-200 dark:bg-m3-surfaceContainerDark border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all shadow-sm hover:shadow-md text-left tap-active">
                         <img src="${item.dataUrl}" alt="${escapeHtml(item.name || item.promptTitle)}"
-                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 block">
                         <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent text-white">
                             <p class="text-[11px] font-semibold truncate">${escapeHtml(item.promptTitle)}</p>
                             ${firstCat ? `<span class="inline-flex items-center gap-1 mt-0.5 text-[10px] text-white/90">
