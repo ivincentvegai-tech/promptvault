@@ -1,13 +1,150 @@
-<!-- ... existing code ... -->
-            <!-- Horizontal scrollbare Kategorie-Filter-Chips + UND/ODER Toggle + Sortierung -->
-            <div class="mt-3 flex items-center gap-2">
-                <!-- Kategorie-Sortierung Toggle (A-Z / Farbe) -->
-                <button id="catSortToggleBtn" class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-m3-surfaceContainerLight dark:bg-m3-surfaceContainerDark text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition-all tap-active" title="Kategorien sortieren (Alphabetisch / Farbe)">
-                    <svg class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PromptVault – KI-Prompt Manager</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        m3: {
+                            primary: '#6750A4',
+                            primaryDark: '#D0BCFF',
+                            onPrimaryDark: '#381E72',
+                            surfaceDark: '#141218',
+                            surfaceContainerDark: '#211F26',
+                            surfaceContainerHighDark: '#2B2930',
+                            surfaceLight: '#FEF7FF',
+                            surfaceContainerLight: '#F3EDF7',
+                            surfaceContainerHighLight: '#ECE6F0',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Versteckt Scrollbars bei horizontal scrollbaren Chip-Leisten */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Sanfte Android Ripple-ähnliche Feedback-Animation */
+        .tap-highlight {
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tap-active:active {
+            transform: scale(0.97);
+        }
+        /* Modals Fade/Slide */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.8; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.2, 0, 0, 1) forwards;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s cubic-bezier(0.2, 0, 0, 1) forwards;
+        }
+        @media (min-width: 768px) {
+            .animate-slide-up {
+                animation: fadeIn 0.22s cubic-bezier(0.2, 0, 0, 1) forwards;
+            }
+        }
+    </style>
+</head>
+<body class="bg-m3-surfaceLight dark:bg-m3-surfaceDark text-slate-900 dark:text-slate-100 min-h-screen font-sans transition-colors duration-200 tap-highlight">
+
+    <!-- Haupt-App Container (Mobile-First, zentriertes Dashboard auf Desktop) -->
+    <div id="app" class="max-w-5xl mx-auto min-h-screen flex flex-col relative pb-28">
+        
+        <!-- Obere App-Bar (Sticky Material 3 Header) -->
+        <header class="sticky top-0 z-30 bg-m3-surfaceLight/90 dark:bg-m3-surfaceDark/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 px-4 pt-3 pb-3">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <!-- App Logo & Titel -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-indigo-600 dark:bg-indigo-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight leading-none">PromptVault</h1>
+                        <p id="promptCountLabel" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Lade Prompts...</p>
+                    </div>
+                </div>
+
+                <!-- Header Aktionen -->
+                <div class="flex items-center gap-1.5">
+                    <button id="openCategoriesBtn" title="Kategorien verwalten" class="p-2.5 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors tap-active" aria-label="Kategorien verwalten">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                        </svg>
+                    </button>
+                    <button id="themeToggleBtn" title="Design wechseln" class="p-2.5 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors tap-active" aria-label="Light/Dark Mode umschalten">
+                        <!-- Sonne (im Dark Mode sichtbar) -->
+                        <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <!-- Mond (im Light Mode sichtbar) -->
+                        <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                        </svg>
+                    </button>
+                    <button id="openSettingsBtn" title="Einstellungen & Backup" class="p-2.5 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors tap-active" aria-label="Einstellungen">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Suchleiste (Material 3 Pill Search Bar) -->
+            <div class="relative flex items-center gap-2">
+                <div class="relative flex-1">
+                    <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
-                    <span id="catSortLabel">A–Z</span>
+                    <input id="searchInput" type="search" placeholder="Prompts, Titel oder Notizen durchsuchen..." 
+                        class="w-full pl-11 pr-9 py-2.5 rounded-full bg-m3-surfaceContainerLight dark:bg-m3-surfaceContainerDark text-sm border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-m3-surfaceContainerHighDark focus:outline-none transition-all placeholder:text-slate-500 dark:placeholder:text-slate-400">
+                    <button id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Suche löschen">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <!-- Favoriten Filter Button -->
+                <button id="favFilterBtn" title="Nur Favoriten anzeigen" class="shrink-0 p-2.5 rounded-full bg-m3-surfaceContainerLight dark:bg-m3-surfaceContainerDark border border-transparent hover:border-amber-400/50 transition-all tap-active" aria-label="Nur Favoriten">
+                    <svg id="favFilterIcon" class="w-5 h-5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                    </svg>
                 </button>
+            </div>
+
+            <!-- Horizontal scrollbare Kategorie-Filter-Chips + UND/ODER Toggle -->
+            <div class="mt-3 flex items-center gap-2">
                 <!-- Filter-Logik Toggle (sichtbar, wenn >= 2 Kategorien aktiv sind) -->
                 <button id="filterLogicBtn" class="hidden shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 transition-all tap-active" title="Filter-Logik umschalten">
                     ODER
@@ -16,48 +153,12 @@
                     <!-- Chips werden per JS eingefügt -->
                 </div>
             </div>
-
-            <!-- Material 3 Ansicht-Tabs: Prompts / Bilder -->
-            <div class="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/70">
-                <div class="flex items-center bg-m3-surfaceContainerLight dark:bg-m3-surfaceContainerDark p-1 rounded-2xl border border-slate-200/70 dark:border-slate-800">
-                    <button id="tabPromptsBtn" class="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold transition-all tap-active bg-indigo-600 text-white dark:bg-indigo-400 dark:text-slate-950 shadow-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                        </svg>
-                        Prompts
-                    </button>
-                    <button id="tabImagesBtn" class="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold transition-all tap-active text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
-                        Bilder
-                        <span id="imagesTabBadge" class="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
-                    </button>
-                </div>
-
-                <!-- Bild-Sortierung (nur in der Bilder-Ansicht sichtbar) -->
-                <div id="imageSortWrapper" class="hidden items-center gap-1.5">
-                    <label for="imageSortSelect" class="sr-only">Bilder sortieren</label>
-                    <select id="imageSortSelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-m3-surfaceContainerLight dark:bg-m3-surfaceContainerDark text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none">
-                        <option value="newest">Neueste zuerst</option>
-                        <option value="oldest">Älteste zuerst</option>
-                        <option value="title-asc">Prompt-Titel A–Z</option>
-                        <option value="title-desc">Prompt-Titel Z–A</option>
-                        <option value="category">Nach Kategorie</option>
-                    </select>
-                </div>
-            </div>
         </header>
 
-        <!-- Hauptbereich: Prompt-Karten Grid & Bilder-Galerie -->
+        <!-- Hauptbereich: Prompt-Karten Grid -->
         <main class="flex-1 px-4 pt-4">
             <div id="promptGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
                 <!-- Prompt-Karten werden per JS gerendert -->
-            </div>
-
-            <!-- Bilder-Galerie Raster (nur sichtbar im Tab "Bilder") -->
-            <div id="imageGalleryGrid" class="hidden grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                <!-- Alle Bilder werden per JS gerendert -->
             </div>
 
             <!-- Leerer Zustand (Empty State) -->
@@ -67,53 +168,277 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                 </div>
-                <h3 id="emptyStateTitle" class="text-lg font-semibold mb-1">Keine Prompts gefunden</h3>
-                <p id="emptyStateDesc" class="text-sm text-slate-500 dark:text-slate-400 max-w-xs mb-5">Ändere deine Suchanfrage oder Filter – oder erstelle direkt deinen nächsten Prompt.</p>
+                <h3 class="text-lg font-semibold mb-1">Keine Prompts gefunden</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 max-w-xs mb-5">Ändere deine Suchanfrage oder Filter – oder erstelle direkt deinen nächsten Prompt.</p>
                 <button id="emptyResetBtn" class="px-4 py-2 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors tap-active">
                     Filter zurücksetzen
                 </button>
             </div>
         </main>
-<!-- ... existing code ... -->
+
+        <!-- Schwebender Action-Button (FAB "+" unten rechts) -->
+        <button id="fabAddPrompt" class="fixed bottom-6 right-6 z-30 flex items-center gap-2 px-5 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-400 dark:hover:bg-indigo-300 text-white dark:text-slate-950 font-semibold shadow-xl shadow-indigo-600/30 dark:shadow-black/50 transition-all tap-active" aria-label="Neuer Prompt">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span class="text-sm hidden sm:inline">Neuer Prompt</span>
+        </button>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: Prompt Erstellen / Bearbeiten -->
+    <!-- ============================================================ -->
+    <div id="promptModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="w-full md:max-w-2xl max-h-[92vh] bg-m3-surfaceLight dark:bg-m3-surfaceContainerDark rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col animate-slide-up overflow-hidden">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700/80">
+                <h2 id="promptModalTitle" class="text-lg font-bold">Neuer Prompt</h2>
+                <button id="closePromptModal" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" aria-label="Schließen">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Formular Body -->
+            <form id="promptForm" class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+                <input type="hidden" id="promptIdInput">
+                
+                <!-- Titel & Favorit -->
+                <div class="flex items-center gap-3">
+                    <div class="flex-1">
+                        <label for="promptTitleInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Titel *</label>
+                        <input id="promptTitleInput" type="text" required placeholder="z. B. Produktfoto im Studio-Look" 
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-m3-surfaceContainerHighDark border border-slate-300 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm">
+                    </div>
+                    <div class="pt-5">
+                        <button type="button" id="promptFavToggle" class="p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-m3-surfaceContainerHighDark transition-colors tap-active" title="Als Favorit markieren">
+                            <svg id="promptFavIcon" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Prompt-Text mit Monospace-Toggle -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="promptTextInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Prompt-Text *</label>
+                        <button type="button" id="toggleMonoBtn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                            Monospace: Ein
+                        </button>
+                    </div>
+                    <textarea id="promptTextInput" rows="5" required placeholder="Schreibe oder füge hier deinen KI-Prompt ein..." 
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-m3-surfaceContainerHighDark border border-slate-300 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm font-mono leading-relaxed"></textarea>
+                </div>
+
+                <!-- Notizen / Ergebnis-Tipps -->
+                <div>
+                    <label for="promptNotesInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Notizen / Ergebnis-Tipps (optional)</label>
+                    <textarea id="promptNotesInput" rows="2" placeholder="z. B. Modell, Parameter (--ar 16:9), Tipps..." 
+                        class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-m3-surfaceContainerHighDark border border-slate-300 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm"></textarea>
+                </div>
+
                 <!-- Kategorien zuweisen -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Kategorien</label>
-                        <div class="flex items-center gap-2.5">
-                            <button type="button" id="pickerCatSortBtn" class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400">Sortierung: A–Z</button>
-                            <button type="button" id="quickManageCatBtn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Verwalten</button>
-                        </div>
+                        <button type="button" id="quickManageCatBtn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Verwalten</button>
                     </div>
                     <div id="promptCategoryPicker" class="flex flex-wrap gap-2">
                         <!-- Kategorie-Toggle-Chips -->
                     </div>
                 </div>
-<!-- ... existing code ... -->
-            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700/80">
-                <h2 class="text-lg font-bold">Kategorien verwalten</h2>
-                <div class="flex items-center gap-2">
-                    <button type="button" id="modalCatSortBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-colors tap-active" title="Sortierung umschalten">
-                        Sortierung: A–Z
+
+                <!-- Bilder verknüpfen (Galerie / Drag & Drop) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Bilder verlinken (Galerie / Speicher)</label>
+                    <div id="imageDropZone" class="relative border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl p-4 text-center transition-colors cursor-pointer bg-slate-50/70 dark:bg-m3-surfaceContainerHighDark/50">
+                        <input id="imageFileInput" type="file" accept="image/*" multiple class="hidden">
+                        <svg class="w-8 h-8 mx-auto text-slate-400 mb-1.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <p class="text-sm font-medium text-slate-700 dark:text-slate-200">Bilder auswählen oder hierher ziehen</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Dauerhaft & lokal in voller Qualität via IndexedDB gespeichert</p>
+                    </div>
+                    <!-- Thumbnail Vorschau der ausgewählten Bilder -->
+                    <div id="modalImagePreviewGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 mt-3 empty:hidden"></div>
+                </div>
+            </form>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-end gap-2.5 bg-m3-surfaceContainerLight/60 dark:bg-m3-surfaceContainerDark">
+                <button type="button" id="cancelPromptModal" class="px-4 py-2 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
+                    Abbrechen
+                </button>
+                <button type="submit" form="promptForm" class="px-5 py-2 rounded-full text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950 text-white shadow-md transition-all tap-active">
+                    Speichern
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: Prompt Detailansicht -->
+    <!-- ============================================================ -->
+    <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="w-full md:max-w-2xl max-h-[92vh] bg-m3-surfaceLight dark:bg-m3-surfaceContainerDark rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col animate-slide-up overflow-hidden">
+            <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-700/80">
+                <div class="flex-1 min-w-0">
+                    <h2 id="detailTitle" class="text-xl font-bold leading-snug break-words"></h2>
+                    <p id="detailDate" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button id="detailFavBtn" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" title="Favorit umschalten">
+                        <svg id="detailFavIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                        </svg>
                     </button>
-                    <button id="closeCategoriesModal" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
+                    <button id="closeDetailModal" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" aria-label="Schließen">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
             </div>
-<!-- ... existing code ... -->
+
+            <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+                <!-- Kategorien -->
+                <div id="detailCategories" class="flex flex-wrap gap-1.5 empty:hidden"></div>
+
+                <!-- Prompt-Text Block -->
+                <div class="relative rounded-2xl bg-slate-100 dark:bg-m3-surfaceDark p-4 border border-slate-200 dark:border-slate-800">
+                    <pre id="detailText" class="text-sm font-mono whitespace-pre-wrap break-words leading-relaxed text-slate-800 dark:text-slate-200"></pre>
+                </div>
+
+                <!-- Notizen -->
+                <div id="detailNotesWrapper" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/40 p-3.5">
+                    <p class="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider mb-1">Notizen & Tipps</p>
+                    <p id="detailNotes" class="text-sm text-amber-900 dark:text-amber-100/90 whitespace-pre-wrap break-words"></p>
+                </div>
+
+                <!-- Bilder Galerie -->
+                <div id="detailImagesWrapper" class="hidden">
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Verknüpfte Bilder (Tippen für Vollbild)</p>
+                    <div id="detailImagesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                </div>
+            </div>
+
+            <!-- Aktionen Footer -->
+            <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2 bg-m3-surfaceContainerLight/60 dark:bg-m3-surfaceContainerDark">
+                <div class="flex items-center gap-1.5">
+                    <button id="detailDeleteBtn" class="px-3.5 py-2 rounded-full text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors tap-active">
+                        Löschen
+                    </button>
+                    <button id="detailEditBtn" class="px-3.5 py-2 rounded-full text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors tap-active">
+                        Bearbeiten
+                    </button>
+                </div>
+                <button id="detailCopyBtn" class="flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950 text-white shadow-md transition-all tap-active">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                    Kopieren
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: Kategorien verwalten -->
+    <!-- ============================================================ -->
+    <div id="categoriesModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="w-full md:max-w-md max-h-[88vh] bg-m3-surfaceLight dark:bg-m3-surfaceContainerDark rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col animate-slide-up overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700/80">
+                <h2 class="text-lg font-bold">Kategorien verwalten</h2>
+                <button id="closeCategoriesModal" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4">
+                <!-- Neue Kategorie erstellen -->
+                <form id="addCategoryForm" class="space-y-3 p-3.5 rounded-2xl bg-slate-100 dark:bg-m3-surfaceContainerHighDark">
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Neue Kategorie</p>
+                    <div class="flex items-center gap-2">
+                        <input id="newCatNameInput" type="text" required placeholder="z. B. Marketing" 
+                            class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-m3-surfaceDark border border-slate-300 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm">
+                        <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors tap-active">
+                            Hinzufügen
+                        </button>
+                    </div>
+                    <div id="newCatColorPicker" class="flex items-center gap-2 flex-wrap pt-1">
+                        <!-- Farbpunkte werden per JS gerendert -->
+                    </div>
+                </form>
+
+                <!-- Liste bestehender Kategorien -->
+                <div id="categoriesList" class="space-y-2">
+                    <!-- Dynamisch gerendert -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: Einstellungen & JSON-Backup -->
+    <!-- ============================================================ -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="w-full md:max-w-md bg-m3-surfaceLight dark:bg-m3-surfaceContainerDark rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden animate-slide-up">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700/80">
+                <h2 class="text-lg font-bold">Einstellungen & Backup</h2>
+                <button id="closeSettingsModal" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="p-4 rounded-2xl bg-slate-100 dark:bg-m3-surfaceContainerHighDark space-y-2">
+                    <h3 class="text-sm font-semibold">Datensicherung (JSON-Export & Import)</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Sichere alle Prompts, Kategorien und verlinkten Bilder als JSON-Datei auf deinem Gerät.</p>
+                    <div class="flex flex-col sm:flex-row gap-2 pt-2">
+                        <button id="exportJsonBtn" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors tap-active">
+                            Exportieren (.json)
+                        </button>
+                        <label class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-m3-surfaceDark border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-center cursor-pointer tap-active">
+                            Importieren (.json)
+                            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/40">
+                    <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Lokaler IndexedDB-Speicher</p>
+                    <p class="text-xs text-emerald-800/80 dark:text-emerald-200/80 mt-1">Alle Daten und Bilder bleiben 100% privat in deinem Browser / auf deinem Gerät gespeichert.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: Bestätigungsdialog (statt confirm()) -->
+    <!-- ============================================================ -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="w-full max-w-sm bg-m3-surfaceLight dark:bg-m3-surfaceContainerDark rounded-3xl p-5 shadow-2xl animate-fade-in">
+            <h3 id="confirmTitle" class="text-base font-bold mb-1.5">Wirklich löschen?</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button id="confirmCancelBtn" class="px-4 py-2 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800">Abbrechen</button>
+                <button id="confirmOkBtn" class="px-4 py-2 rounded-full text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 tap-active">Löschen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
     <!-- VOLLBILD LIGHTBOX FÜR BILDER -->
     <!-- ============================================================ -->
     <div id="lightbox" class="hidden fixed inset-0 z-[80] bg-black/95 flex flex-col items-center justify-center select-none">
         <!-- Top Bar -->
-        <div class="absolute top-0 inset-x-0 flex items-center justify-between px-4 py-3 z-10 bg-gradient-to-b from-black/80 to-transparent">
-            <span id="lightboxCounter" class="text-sm font-medium text-white/90">1 / 1</span>
+        <div class="absolute top-0 inset-x-0 flex items-center justify-between px-4 py-3 z-10">
+            <span id="lightboxCounter" class="text-sm font-medium text-white/80">1 / 1</span>
             <button id="closeLightboxBtn" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="Lightbox schließen">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
         <!-- Bild -->
-        <img id="lightboxImg" src="" alt="Vollbildvorschau" class="max-w-[94vw] max-h-[72vh] object-contain rounded-xl shadow-2xl">
+        <img id="lightboxImg" src="" alt="Vollbildvorschau" class="max-w-[94vw] max-h-[82vh] object-contain rounded-xl shadow-2xl">
 
         <!-- Navigation Pfeile -->
         <button id="lightboxPrevBtn" class="absolute left-3 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/25 text-white transition-colors" aria-label="Vorheriges Bild">
@@ -122,26 +447,34 @@
         <button id="lightboxNextBtn" class="absolute right-3 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/25 text-white transition-colors" aria-label="Nächstes Bild">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </button>
-
-        <!-- Bottom Info Bar: Zugehöriger Prompt, Kategorien & Aktionen -->
-        <div id="lightboxInfoBar" class="hidden absolute bottom-0 inset-x-0 px-4 py-4 bg-gradient-to-t from-black/95 via-black/80 to-transparent text-white">
-            <div class="max-w-3xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="min-w-0">
-                    <h4 id="lightboxPromptTitle" class="text-sm sm:text-base font-bold truncate"></h4>
-                    <div id="lightboxPromptCategories" class="flex flex-wrap gap-1.5 mt-1 empty:hidden"></div>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button id="lightboxCopyPromptBtn" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-white/15 hover:bg-white/25 text-white transition-colors tap-active">
-                        Prompt kopieren
-                    </button>
-                    <button id="lightboxOpenPromptBtn" class="px-4 py-2 rounded-full text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white transition-colors tap-active">
-                        Zum Prompt
-                    </button>
-                </div>
-            </div>
-        </div>
     </div>
-<!-- ... existing code ... -->
+
+    <!-- ============================================================ -->
+    <!-- TOAST BENACHRICHTIGUNG -->
+    <!-- ============================================================ -->
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[90] px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-950 text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-200 flex items-center gap-2">
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        /* ============================================================
+           PromptVault – IndexedDB & State Management
+           ============================================================ */
+        const DB_NAME = 'PromptVaultDB';
+        const DB_VERSION = 1;
+        let db = null;
+
+        const COLOR_PALETTE = [
+            { name: 'Indigo', value: '#6366f1' },
+            { name: 'Violett', value: '#a855f7' },
+            { name: 'Rosa', value: '#ec4899' },
+            { name: 'Rot', value: '#f43f5e' },
+            { name: 'Amber', value: '#f59e0b' },
+            { name: 'Smaragd', value: '#10b981' },
+            { name: 'Cyan', value: '#06b6d4' },
+            { name: 'Blau', value: '#3b82f6' },
+        ];
+
         // In-Memory State
         let state = {
             prompts: [],
@@ -150,60 +483,228 @@
             selectedCategoryIds: [],
             filterLogic: 'OR', // 'OR' oder 'AND'
             onlyFavorites: false,
-            activeView: 'prompts', // 'prompts' oder 'images'
-            categorySort: 'alpha', // 'alpha' (Standard) oder 'color'
-            imageSort: 'newest', // 'newest', 'oldest', 'title-asc', 'title-desc', 'category'
             activePromptId: null,
             modalImages: [], // { id, dataUrl, name }
             modalSelectedCatIds: [],
             modalIsFav: false,
             newCatColor: COLOR_PALETTE[0].value,
             isMonospace: true,
-            lightboxImages: [], // { dataUrl, name, promptId?, promptTitle?, promptText?, categoryIds? }
+            lightboxImages: [],
             lightboxIndex: 0
         };
 
-        // Liefert alle Kategorien sortiert nach der aktuellen Einstellung (Standard: alphabetisch A-Z)
-        function getSortedCategories() {
-            const list = [...state.categories];
-            if (state.categorySort === 'color') {
-                const paletteOrder = COLOR_PALETTE.map(c => c.value.toLowerCase());
-                return list.sort((a, b) => {
-                    const ai = paletteOrder.indexOf((a.color || '').toLowerCase());
-                    const bi = paletteOrder.indexOf((b.color || '').toLowerCase());
-                    const aKey = ai === -1 ? 999 : ai;
-                    const bKey = bi === -1 ? 999 : bi;
-                    if (aKey !== bKey) return aKey - bKey;
-                    const colorCmp = (a.color || '').localeCompare(b.color || '');
-                    if (colorCmp !== 0) return colorCmp;
-                    return (a.name || '').localeCompare(b.name || '', 'de');
-                });
-            }
-            return list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+        // Generiert eine einfache ID
+        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+        // Beispiel-SVG als Data-URL für den ersten Bildgenerierungs-Prompt (keine externen URLs)
+        function createSampleSvgDataUrl() {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+                <defs>
+                    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#1e1b4b"/>
+                        <stop offset="50%" stop-color="#312e81"/>
+                        <stop offset="100%" stop-color="#0f172a"/>
+                    </linearGradient>
+                    <radialGradient id="glow" cx="50%" cy="45%" r="45%">
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+                        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+                <rect width="600" height="400" fill="url(#bg)"/>
+                <circle cx="300" cy="180" r="170" fill="url(#glow)"/>
+                <path d="M0 320 L140 210 L260 285 L390 165 L520 265 L600 220 L600 400 L0 400 Z" fill="#0f172a" opacity="0.85"/>
+                <circle cx="465" cy="95" r="34" fill="#e0f2fe" opacity="0.9"/>
+                <text x="300" y="365" fill="#cbd5e1" font-family="sans-serif" font-size="16" text-anchor="middle" opacity="0.9">Beispiel-Vorschau · Cyber-Berglandschaft</text>
+            </svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
         }
 
-        function updateCategorySortButtons() {
-            const labelShort = state.categorySort === 'color' ? 'Farbe' : 'A–Z';
-            const mainLabel = document.getElementById('catSortLabel');
-            const pickerBtn = document.getElementById('pickerCatSortBtn');
-            const modalBtn = document.getElementById('modalCatSortBtn');
-            if (mainLabel) mainLabel.textContent = labelShort;
-            if (pickerBtn) pickerBtn.textContent = `Sortierung: ${labelShort}`;
-            if (modalBtn) modalBtn.textContent = `Sortierung: ${labelShort}`;
+        // Standard-Kategorien
+        const DEFAULT_CATEGORIES = [
+            { id: 'cat-img', name: 'Bildgenerierung', color: '#ec4899' },
+            { id: 'cat-code', name: 'Programmierung', color: '#6366f1' },
+            { id: 'cat-travel', name: 'Reiseplanung', color: '#10b981' },
+            { id: 'cat-text', name: 'Texte & E-Mails', color: '#f59e0b' },
+            { id: 'cat-photo', name: 'Fotografie', color: '#06b6d4' }
+        ];
+
+        // 3 realistische Beispiel-Prompts
+        function getDefaultPrompts() {
+            const now = Date.now();
+            return [
+                {
+                    id: 'p-sample-1',
+                    title: 'Atmosphärische Nachtlandschaft (Midjourney)',
+                    text: 'A serene alpine mountain landscape at twilight, subtle glowing nebula in the deep indigo sky, crisp reflection in a mirror-still glacial lake, volumetric mist hovering above dark pine trees, shot on 35mm lens, ultra-detailed, cinematic lighting --ar 16:9 --v 6.1',
+                    notes: 'Tipp: Mit "--stylize 250" wirkt die Stimmung noch malerischer. Ohne Menschen beschreiben, damit die Weite besser wirkt.',
+                    categoryIds: ['cat-img', 'cat-photo'],
+                    isFavorite: true,
+                    createdAt: now - 1000 * 60 * 60 * 24 * 2,
+                    images: [
+                        { id: 'img-sample-1', name: 'beispiel-berglandschaft.svg', dataUrl: createSampleSvgDataUrl() }
+                    ]
+                },
+                {
+                    id: 'p-sample-2',
+                    title: 'Code-Review & Refactoring Assistent',
+                    text: 'Agiere als erfahrener Senior Software Engineer. Analysiere den folgenden Code auf:\n1. Performance-Engpässe\n2. Mögliche Edge-Cases & Bugs\n3. Lesbarkeit & Clean-Code-Prinzipien\n\nGib mir zuerst eine kurze Zusammenfassung der wichtigsten Verbesserungen und danach den sauber refaktorierten Code mit knappen Kommentaren.',
+                    notes: 'Funktioniert hervorragend mit TypeScript, Python und Kotlin.',
+                    categoryIds: ['cat-code'],
+                    isFavorite: false,
+                    createdAt: now - 1000 * 60 * 60 * 12,
+                    images: []
+                },
+                {
+                    id: 'p-sample-3',
+                    title: 'Kompakte 4-Tage Städtetrip-Planung',
+                    text: 'Erstelle mir einen ausgewogenen 4-Tage-Reiseplan für [STADT] im [MONAT]. Fokus: lokale Cafés, Architektur, versteckte Viertel abseits der Haupttouristenpfade. Gruppiere die Ziele sinnvoll nach Stadtteilen, damit wir möglichst viel zu Fuß erledigen können.',
+                    notes: 'Ideal zum schnellen Kombinieren mit der Frage nach Regen-Alternativen.',
+                    categoryIds: ['cat-travel', 'cat-text'],
+                    isFavorite: true,
+                    createdAt: now - 1000 * 60 * 60 * 2,
+                    images: []
+                }
+            ];
         }
 
-        function toggleCategorySort() {
-            state.categorySort = state.categorySort === 'alpha' ? 'color' : 'alpha';
-            localStorage.setItem('pv_cat_sort', state.categorySort);
-            updateCategorySortButtons();
-            renderFilterBar();
-            renderPromptCategoryPicker();
-            renderCategoriesList();
-            if (state.activeView === 'images') {
-                renderImageGallery();
-            }
+        /* -------------------- IndexedDB Helper -------------------- */
+        function openDatabase() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains('prompts')) {
+                        database.createObjectStore('prompts', { keyPath: 'id' });
+                    }
+                    if (!database.objectStoreNames.contains('categories')) {
+                        database.createObjectStore('categories', { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = (e) => reject(e.target.error);
+            });
         }
-<!-- ... existing code ... -->
+
+        function idbGetAll(storeName) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function idbPut(storeName, item) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                tx.objectStore(storeName).put(item);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        function idbDelete(storeName, id) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                tx.objectStore(storeName).delete(id);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        function idbClear(storeName) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                tx.objectStore(storeName).clear();
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        /* -------------------- UI Hilfsfunktionen -------------------- */
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+                toast.classList.remove('opacity-100');
+            }, 2400);
+        }
+
+        function copyTextToClipboard(text) {
+            // Sichere Fallback-Methode für iFrames
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Prompt in die Zwischenablage kopiert');
+            } catch (err) {
+                showToast('Kopieren fehlgeschlagen');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function formatDate(ts) {
+            return new Date(ts).toLocaleDateString('de-DE', {
+                day: '2-digit', month: 'short', year: 'numeric'
+            });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function askConfirm(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirmModal');
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+                modal.classList.remove('hidden');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    document.getElementById('confirmOkBtn').onclick = null;
+                    document.getElementById('confirmCancelBtn').onclick = null;
+                    resolve(result);
+                };
+                document.getElementById('confirmOkBtn').onclick = () => cleanup(true);
+                document.getElementById('confirmCancelBtn').onclick = () => cleanup(false);
+            });
+        }
+
+        /* -------------------- Rendering -------------------- */
+        function getFilteredPrompts() {
+            const q = state.searchQuery.trim().toLowerCase();
+            return state.prompts
+                .filter(p => {
+                    if (state.onlyFavorites && !p.isFavorite) return false;
+                    if (q) {
+                        const hay = `${p.title} ${p.text} ${p.notes || ''}`.toLowerCase();
+                        if (!hay.includes(q)) return false;
+                    }
+                    if (state.selectedCategoryIds.length > 0) {
+                        const pCats = p.categoryIds || [];
+                        if (state.filterLogic === 'AND') {
+                            return state.selectedCategoryIds.every(cid => pCats.includes(cid));
+                        } else {
+                            return state.selectedCategoryIds.some(cid => pCats.includes(cid));
+                        }
+                    }
+                    return true;
+                })
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
+
         function renderFilterBar() {
             const bar = document.getElementById('categoryFilterBar');
             const logicBtn = document.getElementById('filterLogicBtn');
@@ -221,7 +722,7 @@
                     : 'bg-m3-surfaceContainerLight dark:bg-m3-surfaceContainerDark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
             }">Alle</button>`;
 
-            getSortedCategories().forEach(cat => {
+            state.categories.forEach(cat => {
                 const active = state.selectedCategoryIds.includes(cat.id);
                 html += `<button data-cat-filter="${cat.id}" class="shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all tap-active ${
                     active
@@ -246,164 +747,9 @@
                         else state.selectedCategoryIds.push(id);
                     }
                     renderFilterBar();
-                    renderCurrentView();
+                    renderPrompts();
                 });
             });
-        }
-
-        function getAllImagesCount() {
-            return state.prompts.reduce((sum, p) => sum + ((p.images && p.images.length) || 0), 0);
-        }
-
-        function updateImagesTabBadge() {
-            const badge = document.getElementById('imagesTabBadge');
-            if (badge) badge.textContent = getAllImagesCount();
-        }
-
-        function getFilteredSortedImages() {
-            const q = state.searchQuery.trim().toLowerCase();
-            const sortedCats = getSortedCategories();
-            const catOrderMap = new Map(sortedCats.map((c, idx) => [c.id, idx]));
-            const items = [];
-
-            state.prompts.forEach(p => {
-                if (state.onlyFavorites && !p.isFavorite) return;
-                if (q) {
-                    const hay = `${p.title} ${p.text} ${p.notes || ''}`.toLowerCase();
-                    if (!hay.includes(q)) return;
-                }
-                if (state.selectedCategoryIds.length > 0) {
-                    const pCats = p.categoryIds || [];
-                    const matches = state.filterLogic === 'AND'
-                        ? state.selectedCategoryIds.every(cid => pCats.includes(cid))
-                        : state.selectedCategoryIds.some(cid => pCats.includes(cid));
-                    if (!matches) return;
-                }
-                (p.images || []).forEach((img, idx) => {
-                    const primaryCatId = (p.categoryIds || [])
-                        .slice()
-                        .sort((a, b) => (catOrderMap.get(a) ?? 999) - (catOrderMap.get(b) ?? 999))[0] || null;
-                    items.push({
-                        ...img,
-                        promptId: p.id,
-                        promptTitle: p.title,
-                        promptText: p.text,
-                        categoryIds: p.categoryIds || [],
-                        createdAt: p.createdAt || 0,
-                        imgIndex: idx,
-                        primaryCatOrder: primaryCatId ? (catOrderMap.get(primaryCatId) ?? 999) : 999
-                    });
-                });
-            });
-
-            switch (state.imageSort) {
-                case 'oldest':
-                    items.sort((a, b) => a.createdAt - b.createdAt);
-                    break;
-                case 'title-asc':
-                    items.sort((a, b) => a.promptTitle.localeCompare(b.promptTitle, 'de'));
-                    break;
-                case 'title-desc':
-                    items.sort((a, b) => b.promptTitle.localeCompare(a.promptTitle, 'de'));
-                    break;
-                case 'category':
-                    items.sort((a, b) => {
-                        if (a.primaryCatOrder !== b.primaryCatOrder) return a.primaryCatOrder - b.primaryCatOrder;
-                        return a.promptTitle.localeCompare(b.promptTitle, 'de');
-                    });
-                    break;
-                case 'newest':
-                default:
-                    items.sort((a, b) => b.createdAt - a.createdAt);
-                    break;
-            }
-            return items;
-        }
-
-        function renderImageGallery() {
-            const gallery = document.getElementById('imageGalleryGrid');
-            const emptyState = document.getElementById('emptyState');
-            const countLabel = document.getElementById('promptCountLabel');
-            const items = getFilteredSortedImages();
-            const totalImgs = getAllImagesCount();
-
-            updateImagesTabBadge();
-            countLabel.textContent = `${items.length} von ${totalImgs} Bild${totalImgs === 1 ? '' : 'ern'}`;
-
-            if (items.length === 0) {
-                gallery.innerHTML = '';
-                document.getElementById('emptyStateTitle').textContent = 'Keine Bilder gefunden';
-                document.getElementById('emptyStateDesc').textContent = 'Zu den aktuellen Filtern gibt es keine verknüpften Bilder. Füge einem Prompt ein Bild hinzu oder setze die Filter zurück.';
-                emptyState.classList.remove('hidden');
-                emptyState.classList.add('flex');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            emptyState.classList.remove('flex');
-
-            gallery.innerHTML = items.map((item, idx) => {
-                const firstCat = (item.categoryIds || []).map(cid => state.categories.find(c => c.id === cid)).find(Boolean);
-                return `
-                    <button type="button" data-gallery-idx="${idx}" class="group relative aspect-square rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 transition-all text-left shadow-sm tap-active">
-                        <img src="${item.dataUrl}" alt="${escapeHtml(item.name || item.promptTitle)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                        <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent text-white">
-                            <p class="text-[11px] font-semibold truncate">${escapeHtml(item.promptTitle)}</p>
-                            ${firstCat ? `<span class="inline-flex items-center gap-1 mt-0.5 text-[10px] text-white/90">
-                                <span class="w-1.5 h-1.5 rounded-full" style="background-color:${firstCat.color}"></span>
-                                ${escapeHtml(firstCat.name)}
-                            </span>` : ''}
-                        </div>
-                    </button>
-                `;
-            }).join('');
-
-            gallery.querySelectorAll('[data-gallery-idx]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const idx = parseInt(btn.getAttribute('data-gallery-idx'), 10);
-                    openLightbox(items, idx);
-                });
-            });
-        }
-
-        function renderCurrentView() {
-            updateImagesTabBadge();
-            const promptGrid = document.getElementById('promptGrid');
-            const imageGallery = document.getElementById('imageGalleryGrid');
-            const imageSortWrapper = document.getElementById('imageSortWrapper');
-            const tabPromptsBtn = document.getElementById('tabPromptsBtn');
-            const tabImagesBtn = document.getElementById('tabImagesBtn');
-
-            const activeClasses = ['bg-indigo-600', 'text-white', 'dark:bg-indigo-400', 'dark:text-slate-950', 'shadow-sm'];
-            const inactiveClasses = ['text-slate-600', 'dark:text-slate-300', 'hover:text-slate-900', 'dark:hover:text-white'];
-
-            if (state.activeView === 'images') {
-                promptGrid.classList.add('hidden');
-                imageGallery.classList.remove('hidden');
-                imageGallery.classList.add('grid');
-                imageSortWrapper.classList.remove('hidden');
-                imageSortWrapper.classList.add('flex');
-
-                tabImagesBtn.classList.add(...activeClasses);
-                tabImagesBtn.classList.remove(...inactiveClasses);
-                tabPromptsBtn.classList.remove(...activeClasses);
-                tabPromptsBtn.classList.add(...inactiveClasses);
-
-                renderImageGallery();
-            } else {
-                imageGallery.classList.add('hidden');
-                imageGallery.classList.remove('grid');
-                promptGrid.classList.remove('hidden');
-                imageSortWrapper.classList.add('hidden');
-                imageSortWrapper.classList.remove('flex');
-
-                tabPromptsBtn.classList.add(...activeClasses);
-                tabPromptsBtn.classList.remove(...inactiveClasses);
-                tabImagesBtn.classList.remove(...activeClasses);
-                tabImagesBtn.classList.add(...inactiveClasses);
-
-                renderPrompts();
-            }
         }
 
         function renderPrompts() {
@@ -416,34 +762,145 @@
 
             if (filtered.length === 0) {
                 grid.innerHTML = '';
-                document.getElementById('emptyStateTitle').textContent = 'Keine Prompts gefunden';
-                document.getElementById('emptyStateDesc').textContent = 'Ändere deine Suchanfrage oder Filter – oder erstelle direkt deinen nächsten Prompt.';
                 emptyState.classList.remove('hidden');
                 emptyState.classList.add('flex');
                 return;
             }
-<!-- ... existing code ... -->
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            grid.innerHTML = filtered.map(p => {
+                const catsHtml = (p.categoryIds || []).map(cid => {
+                    const cat = state.categories.find(c => c.id === cid);
+                    if (!cat) return '';
+                    return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style="background-color:${cat.color}22; color:${cat.color};">
+                        <span class="w-1.5 h-1.5 rounded-full" style="background-color:${cat.color}"></span>
+                        ${escapeHtml(cat.name)}
+                    </span>`;
+                }).join('');
+
+                const imgs = p.images || [];
+                const imgStripHtml = imgs.length > 0 ? `
+                    <div class="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar pb-0.5">
+                        ${imgs.slice(0, 4).map((img, i) => `
+                            <img src="${img.dataUrl}" alt="${escapeHtml(img.name || 'Bild')}" data-prompt-img="${p.id}" data-img-idx="${i}"
+                                class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700 hover:opacity-90 transition-opacity cursor-zoom-in">
+                        `).join('')}
+                        ${imgs.length > 4 ? `<div class="w-16 h-16 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-xs font-bold shrink-0">+${imgs.length - 4}</div>` : ''}
+                    </div>
+                ` : '';
+
+                return `
+                    <article data-open-detail="${p.id}" class="group bg-white dark:bg-m3-surfaceContainerDark rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/70 dark:hover:border-indigo-500/60 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <h3 class="text-base font-bold leading-snug line-clamp-2 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">${escapeHtml(p.title)}</h3>
+                            <button data-toggle-fav="${p.id}" class="p-1.5 -mt-1 -mr-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0" title="Favorit">
+                                <svg class="w-5 h-5 ${p.isFavorite ? 'text-amber-400 fill-amber-400' : 'text-slate-400'}" fill="${p.isFavorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <p class="text-xs font-mono text-slate-600 dark:text-slate-300 line-clamp-3 bg-slate-50 dark:bg-m3-surfaceDark/70 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800/80 mb-3">${escapeHtml(p.text)}</p>
+
+                        <div class="flex flex-wrap gap-1.5 empty:hidden">${catsHtml}</div>
+
+                        ${imgStripHtml}
+
+                        <div class="flex items-center justify-between pt-3 mt-auto border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-400">
+                            <span>${formatDate(p.createdAt)}</span>
+                            <button data-copy-prompt="${p.id}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 font-semibold transition-colors tap-active">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                Kopieren
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            // Event-Listener für Karten-Aktionen
+            grid.querySelectorAll('[data-open-detail]').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('button') || e.target.closest('[data-prompt-img]')) return;
+                    openDetailModal(card.getAttribute('data-open-detail'));
+                });
+            });
+            grid.querySelectorAll('[data-toggle-fav]').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    await toggleFavorite(btn.getAttribute('data-toggle-fav'));
+                });
+            });
+            grid.querySelectorAll('[data-copy-prompt]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const p = state.prompts.find(item => item.id === btn.getAttribute('data-copy-prompt'));
+                    if (p) copyTextToClipboard(p.text);
+                });
+            });
             grid.querySelectorAll('[data-prompt-img]').forEach(imgEl => {
                 imgEl.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const p = state.prompts.find(item => item.id === imgEl.getAttribute('data-prompt-img'));
                     if (p && p.images) {
-                        const enriched = p.images.map(img => ({
-                            ...img,
-                            promptId: p.id,
-                            promptTitle: p.title,
-                            promptText: p.text,
-                            categoryIds: p.categoryIds || []
-                        }));
-                        openLightbox(enriched, parseInt(imgEl.getAttribute('data-img-idx'), 10));
+                        openLightbox(p.images, parseInt(imgEl.getAttribute('data-img-idx'), 10));
                     }
                 });
             });
         }
-<!-- ... existing code ... -->
+
+        async function toggleFavorite(id) {
+            const p = state.prompts.find(item => item.id === id);
+            if (!p) return;
+            p.isFavorite = !p.isFavorite;
+            await idbPut('prompts', p);
+            renderPrompts();
+            if (state.activePromptId === id && !document.getElementById('detailModal').classList.contains('hidden')) {
+                updateDetailFavIcon(p.isFavorite);
+            }
+        }
+
+        /* -------------------- Modal: Prompt Erstellen/Bearbeiten -------------------- */
+        function openPromptModal(editPrompt = null) {
+            const modal = document.getElementById('promptModal');
+            document.getElementById('promptModalTitle').textContent = editPrompt ? 'Prompt bearbeiten' : 'Neuer Prompt';
+            document.getElementById('promptIdInput').value = editPrompt ? editPrompt.id : '';
+            document.getElementById('promptTitleInput').value = editPrompt ? editPrompt.title : '';
+            document.getElementById('promptTextInput').value = editPrompt ? editPrompt.text : '';
+            document.getElementById('promptNotesInput').value = editPrompt ? (editPrompt.notes || '') : '';
+            state.modalSelectedCatIds = editPrompt ? [...(editPrompt.categoryIds || [])] : [];
+            state.modalImages = editPrompt ? [...(editPrompt.images || [])] : [];
+            state.modalIsFav = editPrompt ? !!editPrompt.isFavorite : false;
+
+            updateModalFavIcon();
+            renderPromptCategoryPicker();
+            renderModalImagePreviews();
+            modal.classList.remove('hidden');
+        }
+
+        function closePromptModal() {
+            document.getElementById('promptModal').classList.add('hidden');
+        }
+
+        function updateModalFavIcon() {
+            const icon = document.getElementById('promptFavIcon');
+            if (state.modalIsFav) {
+                icon.classList.add('text-amber-400', 'fill-amber-400');
+                icon.classList.remove('text-slate-400');
+                icon.setAttribute('fill', 'currentColor');
+            } else {
+                icon.classList.remove('text-amber-400', 'fill-amber-400');
+                icon.classList.add('text-slate-400');
+                icon.setAttribute('fill', 'none');
+            }
+        }
+
         function renderPromptCategoryPicker() {
             const picker = document.getElementById('promptCategoryPicker');
-            picker.innerHTML = getSortedCategories().map(cat => {
+            picker.innerHTML = state.categories.map(cat => {
                 const selected = state.modalSelectedCatIds.includes(cat.id);
                 return `<button type="button" data-pick-cat="${cat.id}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all tap-active ${
                     selected ? 'text-white border-transparent' : 'bg-white dark:bg-m3-surfaceContainerHighDark text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
@@ -452,7 +909,97 @@
                     ${escapeHtml(cat.name)}
                 </button>`;
             }).join('');
-<!-- ... existing code ... -->
+
+            picker.querySelectorAll('[data-pick-cat]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-pick-cat');
+                    const idx = state.modalSelectedCatIds.indexOf(id);
+                    if (idx > -1) state.modalSelectedCatIds.splice(idx, 1);
+                    else state.modalSelectedCatIds.push(id);
+                    renderPromptCategoryPicker();
+                });
+            });
+        }
+
+        function renderModalImagePreviews() {
+            const grid = document.getElementById('modalImagePreviewGrid');
+            grid.innerHTML = state.modalImages.map((img, i) => `
+                <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 group">
+                    <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" class="w-full h-full object-cover">
+                    <button type="button" data-remove-img="${i}" class="absolute top-1 right-1 p-1 rounded-full bg-black/70 text-white hover:bg-rose-600 transition-colors" title="Bild entfernen">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            `).join('');
+
+            grid.querySelectorAll('[data-remove-img]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.modalImages.splice(parseInt(btn.getAttribute('data-remove-img'), 10), 1);
+                    renderModalImagePreviews();
+                });
+            });
+        }
+
+        function handleImageFiles(files) {
+            Array.from(files).forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    state.modalImages.push({
+                        id: uid(),
+                        name: file.name,
+                        dataUrl: e.target.result
+                    });
+                    renderModalImagePreviews();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        /* -------------------- Modal: Detailansicht -------------------- */
+        function updateDetailFavIcon(isFav) {
+            const icon = document.getElementById('detailFavIcon');
+            if (isFav) {
+                icon.classList.add('text-amber-400', 'fill-amber-400');
+                icon.classList.remove('text-slate-400');
+                icon.setAttribute('fill', 'currentColor');
+            } else {
+                icon.classList.remove('text-amber-400', 'fill-amber-400');
+                icon.classList.add('text-slate-400');
+                icon.setAttribute('fill', 'none');
+            }
+        }
+
+        function openDetailModal(id) {
+            const p = state.prompts.find(item => item.id === id);
+            if (!p) return;
+            state.activePromptId = id;
+
+            document.getElementById('detailTitle').textContent = p.title;
+            document.getElementById('detailDate').textContent = `Erstellt am ${formatDate(p.createdAt)}`;
+            document.getElementById('detailText').textContent = p.text;
+            updateDetailFavIcon(p.isFavorite);
+
+            // Kategorien
+            const catBox = document.getElementById('detailCategories');
+            catBox.innerHTML = (p.categoryIds || []).map(cid => {
+                const cat = state.categories.find(c => c.id === cid);
+                if (!cat) return '';
+                return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold" style="background-color:${cat.color}22; color:${cat.color};">
+                    <span class="w-2 h-2 rounded-full" style="background-color:${cat.color}"></span>
+                    ${escapeHtml(cat.name)}
+                </span>`;
+            }).join('');
+
+            // Notizen
+            const notesWrap = document.getElementById('detailNotesWrapper');
+            if (p.notes && p.notes.trim()) {
+                document.getElementById('detailNotes').textContent = p.notes;
+                notesWrap.classList.remove('hidden');
+            } else {
+                notesWrap.classList.add('hidden');
+            }
+
             // Bilder
             const imgWrap = document.getElementById('detailImagesWrapper');
             const imgGrid = document.getElementById('detailImagesGrid');
@@ -461,54 +1008,162 @@
                     <img src="${img.dataUrl}" alt="${escapeHtml(img.name || 'Bild')}" data-detail-img="${i}"
                         class="w-full h-32 object-cover rounded-2xl border border-slate-200 dark:border-slate-700 cursor-zoom-in hover:opacity-90 transition-opacity">
                 `).join('');
-                const enriched = p.images.map(img => ({
-                    ...img,
-                    promptId: p.id,
-                    promptTitle: p.title,
-                    promptText: p.text,
-                    categoryIds: p.categoryIds || []
-                }));
                 imgGrid.querySelectorAll('[data-detail-img]').forEach(el => {
-                    el.addEventListener('click', () => openLightbox(enriched, parseInt(el.getAttribute('data-detail-img'), 10)));
+                    el.addEventListener('click', () => openLightbox(p.images, parseInt(el.getAttribute('data-detail-img'), 10)));
                 });
                 imgWrap.classList.remove('hidden');
             } else {
                 imgWrap.classList.add('hidden');
             }
-<!-- ... existing code ... -->
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        /* -------------------- Modal: Kategorien verwalten -------------------- */
+        function renderColorPicker() {
+            const box = document.getElementById('newCatColorPicker');
+            box.innerHTML = COLOR_PALETTE.map(c => `
+                <button type="button" data-pick-color="${c.value}" title="${c.name}"
+                    class="w-6 h-6 rounded-full transition-transform tap-active ${state.newCatColor === c.value ? 'ring-2 ring-offset-2 ring-slate-800 dark:ring-white scale-110' : ''}"
+                    style="background-color:${c.value}"></button>
+            `).join('');
+            box.querySelectorAll('[data-pick-color]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.newCatColor = btn.getAttribute('data-pick-color');
+                    renderColorPicker();
+                });
+            });
+        }
+
         function renderCategoriesList() {
             const list = document.getElementById('categoriesList');
-            list.innerHTML = getSortedCategories().map(cat => `
+            list.innerHTML = state.categories.map(cat => `
                 <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-m3-surfaceContainerHighDark border border-slate-200 dark:border-slate-700/80">
-<!-- ... existing code ... -->
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                        <span class="w-4 h-4 rounded-full shrink-0" style="background-color:${cat.color}"></span>
+                        <input type="text" data-rename-cat="${cat.id}" value="${escapeHtml(cat.name)}"
+                            class="flex-1 min-w-0 bg-transparent text-sm font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded px-1">
+                    </div>
+                    <button type="button" data-del-cat="${cat.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors" title="Kategorie löschen">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>
+            `).join('');
+
+            list.querySelectorAll('[data-rename-cat]').forEach(input => {
+                input.addEventListener('change', async () => {
+                    const id = input.getAttribute('data-rename-cat');
+                    const newName = input.value.trim();
+                    const cat = state.categories.find(c => c.id === id);
+                    if (cat && newName) {
+                        cat.name = newName;
+                        await idbPut('categories', cat);
+                        renderFilterBar();
+                        renderPrompts();
+                        renderPromptCategoryPicker();
+                        showToast('Kategorie umbenannt');
+                    }
+                });
+            });
+
+            list.querySelectorAll('[data-del-cat]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-del-cat');
+                    const cat = state.categories.find(c => c.id === id);
+                    if (!cat) return;
+                    const ok = await askConfirm('Kategorie löschen?', `Möchtest du "${cat.name}" wirklich entfernen? Die Prompts selbst bleiben erhalten.`);
+                    if (!ok) return;
+
+                    state.categories = state.categories.filter(c => c.id !== id);
+                    state.selectedCategoryIds = state.selectedCategoryIds.filter(cid => cid !== id);
+                    await idbDelete('categories', id);
+
+                    for (const p of state.prompts) {
+                        if (p.categoryIds && p.categoryIds.includes(id)) {
+                            p.categoryIds = p.categoryIds.filter(cid => cid !== id);
+                            await idbPut('prompts', p);
+                        }
+                    }
+
+                    renderCategoriesList();
+                    renderFilterBar();
+                    renderPrompts();
+                    renderPromptCategoryPicker();
+                    showToast('Kategorie gelöscht');
+                });
+            });
+        }
+
+        /* -------------------- Lightbox -------------------- */
+        function openLightbox(images, startIndex = 0) {
+            state.lightboxImages = images;
+            state.lightboxIndex = startIndex;
+            updateLightbox();
+            document.getElementById('lightbox').classList.remove('hidden');
+        }
+
         function updateLightbox() {
             const imgs = state.lightboxImages;
             if (!imgs.length) return;
-            const current = imgs[state.lightboxIndex];
-            document.getElementById('lightboxImg').src = current.dataUrl;
+            document.getElementById('lightboxImg').src = imgs[state.lightboxIndex].dataUrl;
             document.getElementById('lightboxCounter').textContent = `${state.lightboxIndex + 1} / ${imgs.length}`;
             const showNav = imgs.length > 1;
             document.getElementById('lightboxPrevBtn').classList.toggle('hidden', !showNav);
             document.getElementById('lightboxNextBtn').classList.toggle('hidden', !showNav);
-
-            const infoBar = document.getElementById('lightboxInfoBar');
-            if (current.promptId && current.promptTitle) {
-                document.getElementById('lightboxPromptTitle').textContent = current.promptTitle;
-                const catBox = document.getElementById('lightboxPromptCategories');
-                catBox.innerHTML = (current.categoryIds || []).map(cid => {
-                    const cat = state.categories.find(c => c.id === cid);
-                    if (!cat) return '';
-                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/15 text-white">
-                        <span class="w-1.5 h-1.5 rounded-full" style="background-color:${cat.color}"></span>
-                        ${escapeHtml(cat.name)}
-                    </span>`;
-                }).join('');
-                infoBar.classList.remove('hidden');
-            } else {
-                infoBar.classList.add('hidden');
-            }
         }
-<!-- ... existing code ... -->
+
+        function shiftLightbox(dir) {
+            const len = state.lightboxImages.length;
+            if (len < 2) return;
+            state.lightboxIndex = (state.lightboxIndex + dir + len) % len;
+            updateLightbox();
+        }
+
+        /* -------------------- Backup Export & Import -------------------- */
+        function exportBackup() {
+            const payload = {
+                app: 'PromptVault',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                categories: state.categories,
+                prompts: state.prompts
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `promptvault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup heruntergeladen');
+        }
+
+        function importBackup(file) {
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.prompts) || !Array.isArray(data.categories)) {
+                        throw new Error('Ungültiges Format');
+                    }
+                    await idbClear('categories');
+                    await idbClear('prompts');
+                    for (const c of data.categories) await idbPut('categories', c);
+                    for (const p of data.prompts) await idbPut('prompts', p);
+                    state.categories = data.categories;
+                    state.prompts = data.prompts;
+                    state.selectedCategoryIds = [];
+                    renderFilterBar();
+                    renderPrompts();
+                    document.getElementById('settingsModal').classList.add('hidden');
+                    showToast('Backup erfolgreich importiert');
+                } catch (err) {
+                    showToast('Fehler: Ungültige Backup-Datei');
+                }
+            };
+            reader.readAsText(file);
+        }
+
         /* -------------------- Initialisierung -------------------- */
         async function initApp() {
             // Theme aus localStorage laden
@@ -519,18 +1174,32 @@
                 document.documentElement.classList.add('dark');
             }
 
-            // Kategorie-Sortierung aus localStorage laden (Standard: 'alpha')
-            const savedCatSort = localStorage.getItem('pv_cat_sort');
-            if (savedCatSort === 'color' || savedCatSort === 'alpha') {
-                state.categorySort = savedCatSort;
-            }
-            updateCategorySortButtons();
-
             try {
                 db = await openDatabase();
-<!-- ... existing code ... -->
+                state.categories = await idbGetAll('categories');
+                state.prompts = await idbGetAll('prompts');
+
+                // Beim ersten Start Beispiel-Daten anlegen
+                if (state.categories.length === 0 && state.prompts.length === 0) {
+                    for (const c of DEFAULT_CATEGORIES) {
+                        await idbPut('categories', c);
+                    }
+                    const defaults = getDefaultPrompts();
+                    for (const p of defaults) {
+                        await idbPut('prompts', p);
+                    }
+                    state.categories = DEFAULT_CATEGORIES;
+                    state.prompts = defaults;
+                }
+            } catch (err) {
+                console.error('IndexedDB Fehler:', err);
+                state.categories = DEFAULT_CATEGORIES;
+                state.prompts = getDefaultPrompts();
+                showToast('Hinweis: Speicher im Privatmodus eingeschränkt');
+            }
+
             renderFilterBar();
-            renderCurrentView();
+            renderPrompts();
             renderColorPicker();
 
             /* ---- Event Listeners ---- */
@@ -540,40 +1209,19 @@
                 localStorage.setItem('pv_theme', isDark ? 'dark' : 'light');
             });
 
-            // Kategorie-Sortierung Umschalter (Header, Editor & Verwaltung)
-            document.getElementById('catSortToggleBtn').addEventListener('click', toggleCategorySort);
-            document.getElementById('pickerCatSortBtn').addEventListener('click', toggleCategorySort);
-            document.getElementById('modalCatSortBtn').addEventListener('click', toggleCategorySort);
-
-            // Ansicht-Tabs (Prompts / Bilder)
-            document.getElementById('tabPromptsBtn').addEventListener('click', () => {
-                state.activeView = 'prompts';
-                renderCurrentView();
-            });
-            document.getElementById('tabImagesBtn').addEventListener('click', () => {
-                state.activeView = 'images';
-                renderCurrentView();
-            });
-
-            // Bild-Sortierung
-            document.getElementById('imageSortSelect').addEventListener('change', (e) => {
-                state.imageSort = e.target.value;
-                renderImageGallery();
-            });
-
             // Live Suche
             const searchInput = document.getElementById('searchInput');
             const clearSearchBtn = document.getElementById('clearSearchBtn');
             searchInput.addEventListener('input', () => {
                 state.searchQuery = searchInput.value;
                 clearSearchBtn.classList.toggle('hidden', !searchInput.value);
-                renderCurrentView();
+                renderPrompts();
             });
             clearSearchBtn.addEventListener('click', () => {
                 searchInput.value = '';
                 state.searchQuery = '';
                 clearSearchBtn.classList.add('hidden');
-                renderCurrentView();
+                renderPrompts();
             });
 
             // Favoriten-Filter
@@ -590,14 +1238,14 @@
                     icon.setAttribute('fill', 'none');
                     btn.classList.remove('border-amber-400');
                 }
-                renderCurrentView();
+                renderPrompts();
             });
 
             // UND/ODER Toggle
             document.getElementById('filterLogicBtn').addEventListener('click', () => {
                 state.filterLogic = state.filterLogic === 'OR' ? 'AND' : 'OR';
                 renderFilterBar();
-                renderCurrentView();
+                renderPrompts();
             });
 
             // Empty State Reset
@@ -610,35 +1258,172 @@
                 document.getElementById('favFilterIcon').classList.remove('text-amber-400', 'fill-amber-400');
                 document.getElementById('favFilterIcon').setAttribute('fill', 'none');
                 renderFilterBar();
-                renderCurrentView();
+                renderPrompts();
             });
-<!-- ... existing code ... -->
+
+            // FAB & Prompt Modal
+            document.getElementById('fabAddPrompt').addEventListener('click', () => openPromptModal(null));
+            document.getElementById('closePromptModal').addEventListener('click', closePromptModal);
+            document.getElementById('cancelPromptModal').addEventListener('click', closePromptModal);
+            document.getElementById('promptFavToggle').addEventListener('click', () => {
+                state.modalIsFav = !state.modalIsFav;
+                updateModalFavIcon();
+            });
+            document.getElementById('toggleMonoBtn').addEventListener('click', (e) => {
+                state.isMonospace = !state.isMonospace;
+                document.getElementById('promptTextInput').classList.toggle('font-mono', state.isMonospace);
+                e.target.textContent = `Monospace: ${state.isMonospace ? 'Ein' : 'Aus'}`;
+            });
+
+            // Bild Upload & Drag & Drop
+            const dropZone = document.getElementById('imageDropZone');
+            const fileInput = document.getElementById('imageFileInput');
+            dropZone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => {
+                handleImageFiles(e.target.files);
+                fileInput.value = '';
+            });
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('border-indigo-500', 'bg-indigo-50/40', 'dark:bg-indigo-950/20');
+            });
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/40', 'dark:bg-indigo-950/20');
+            });
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/40', 'dark:bg-indigo-950/20');
+                handleImageFiles(e.dataTransfer.files);
+            });
+
+            // Formular Speichern
+            document.getElementById('promptForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const editId = document.getElementById('promptIdInput').value;
+                const existing = editId ? state.prompts.find(p => p.id === editId) : null;
+
+                const promptObj = {
+                    id: editId || uid(),
+                    title: document.getElementById('promptTitleInput').value.trim(),
+                    text: document.getElementById('promptTextInput').value.trim(),
+                    notes: document.getElementById('promptNotesInput').value.trim(),
+                    categoryIds: [...state.modalSelectedCatIds],
+                    images: [...state.modalImages],
+                    isFavorite: state.modalIsFav,
+                    createdAt: existing ? existing.createdAt : Date.now()
+                };
+
+                await idbPut('prompts', promptObj);
+                if (existing) {
+                    const idx = state.prompts.findIndex(p => p.id === editId);
+                    state.prompts[idx] = promptObj;
+                    showToast('Prompt aktualisiert');
+                } else {
+                    state.prompts.unshift(promptObj);
+                    showToast('Prompt gespeichert');
+                }
+
                 closePromptModal();
-                renderCurrentView();
+                renderPrompts();
             });
-<!-- ... existing code ... -->
+
+            // Detail Modal Aktionen
+            document.getElementById('closeDetailModal').addEventListener('click', () => {
+                document.getElementById('detailModal').classList.add('hidden');
+            });
+            document.getElementById('detailFavBtn').addEventListener('click', () => {
+                if (state.activePromptId) toggleFavorite(state.activePromptId);
+            });
+            document.getElementById('detailCopyBtn').addEventListener('click', () => {
+                const p = state.prompts.find(item => item.id === state.activePromptId);
+                if (p) copyTextToClipboard(p.text);
+            });
+            document.getElementById('detailEditBtn').addEventListener('click', () => {
+                const p = state.prompts.find(item => item.id === state.activePromptId);
+                document.getElementById('detailModal').classList.add('hidden');
+                if (p) openPromptModal(p);
+            });
+            document.getElementById('detailDeleteBtn').addEventListener('click', async () => {
+                const p = state.prompts.find(item => item.id === state.activePromptId);
+                if (!p) return;
+                const ok = await askConfirm('Prompt löschen?', `Möchtest du "${p.title}" unwiderruflich löschen?`);
+                if (!ok) return;
                 await idbDelete('prompts', p.id);
                 state.prompts = state.prompts.filter(item => item.id !== p.id);
                 document.getElementById('detailModal').classList.add('hidden');
-                renderCurrentView();
+                renderPrompts();
                 showToast('Prompt gelöscht');
             });
-<!-- ... existing code ... -->
+
+            // Kategorien Modal
+            const openCatModal = () => {
+                renderCategoriesList();
+                document.getElementById('categoriesModal').classList.remove('hidden');
+            };
+            document.getElementById('openCategoriesBtn').addEventListener('click', openCatModal);
+            document.getElementById('quickManageCatBtn').addEventListener('click', openCatModal);
+            document.getElementById('closeCategoriesModal').addEventListener('click', () => {
+                document.getElementById('categoriesModal').classList.add('hidden');
+            });
+            document.getElementById('addCategoryForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const nameInput = document.getElementById('newCatNameInput');
+                const name = nameInput.value.trim();
+                if (!name) return;
+                const newCat = { id: 'cat-' + uid(), name, color: state.newCatColor };
+                await idbPut('categories', newCat);
+                state.categories.push(newCat);
+                nameInput.value = '';
+                renderCategoriesList();
+                renderFilterBar();
+                renderPromptCategoryPicker();
+                showToast('Kategorie erstellt');
+            });
+
+            // Einstellungen & Backup
+            document.getElementById('openSettingsBtn').addEventListener('click', () => {
+                document.getElementById('settingsModal').classList.remove('hidden');
+            });
+            document.getElementById('closeSettingsModal').addEventListener('click', () => {
+                document.getElementById('settingsModal').classList.add('hidden');
+            });
+            document.getElementById('exportJsonBtn').addEventListener('click', exportBackup);
+            document.getElementById('importJsonInput').addEventListener('change', (e) => {
+                if (e.target.files[0]) importBackup(e.target.files[0]);
+                e.target.value = '';
+            });
+
             // Lightbox Events + Wischgesten
             document.getElementById('closeLightboxBtn').addEventListener('click', () => {
                 document.getElementById('lightbox').classList.add('hidden');
             });
             document.getElementById('lightboxPrevBtn').addEventListener('click', () => shiftLightbox(-1));
             document.getElementById('lightboxNextBtn').addEventListener('click', () => shiftLightbox(1));
-            document.getElementById('lightboxCopyPromptBtn').addEventListener('click', () => {
-                const current = state.lightboxImages[state.lightboxIndex];
-                if (current && current.promptText) copyTextToClipboard(current.promptText);
-            });
-            document.getElementById('lightboxOpenPromptBtn').addEventListener('click', () => {
-                const current = state.lightboxImages[state.lightboxIndex];
-                if (current && current.promptId) {
+            let touchStartX = 0;
+            const lb = document.getElementById('lightbox');
+            lb.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+            lb.addEventListener('touchend', (e) => {
+                const diff = e.changedTouches[0].screenX - touchStartX;
+                if (Math.abs(diff) > 50) shiftLightbox(diff > 0 ? -1 : 1);
+            }, { passive: true });
+
+            // Tastenkürzel (Escape & Pfeile)
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
                     document.getElementById('lightbox').classList.add('hidden');
-                    openDetailModal(current.promptId);
+                    document.getElementById('promptModal').classList.add('hidden');
+                    document.getElementById('detailModal').classList.add('hidden');
+                    document.getElementById('categoriesModal').classList.add('hidden');
+                    document.getElementById('settingsModal').classList.add('hidden');
+                }
+                if (!document.getElementById('lightbox').classList.contains('hidden')) {
+                    if (e.key === 'ArrowLeft') shiftLightbox(-1);
+                    if (e.key === 'ArrowRight') shiftLightbox(1);
                 }
             });
-<!-- ... existing code ... -->
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
