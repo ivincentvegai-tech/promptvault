@@ -178,7 +178,33 @@
                 </div>
 
                 <!-- Bild-Sortierung (nur in der Bilder-Ansicht sichtbar) -->
-                <div id="imageSortWrapper" class="hidden items-center gap-1.5">
+                <div id="imageSortWrapper" class="hidden items-center gap-1.5 relative">
+                    <!-- Aufklappbarer Kategorie-Checkbox-Filter für Bilder -->
+                    <button id="imageCatFilterToggleBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-m3-surfaceContainerLight dark:bg-m3-surfaceContainerDark text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition-all tap-active" aria-expanded="false" aria-controls="imageCatFilterPanel">
+                        <svg class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                        </svg>
+                        <span id="imageCatFilterBtnLabel">Kategorien filtern</span>
+                        <span id="imageCatFilterCountBadge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white dark:bg-indigo-400 dark:text-slate-950">0</span>
+                    </button>
+
+                    <!-- Dropdown-Panel mit Auswahlliste zum Ankreuzen -->
+                    <div id="imageCatFilterPanel" class="hidden absolute right-0 top-full mt-2 w-72 sm:w-80 bg-white dark:bg-m3-surfaceContainerDark rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/80 z-40 overflow-hidden animate-fade-in">
+                        <div class="px-3.5 py-2.5 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-m3-surfaceContainerLight/60 dark:bg-m3-surfaceContainerHighDark/60">
+                            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Kategorien ankreuzen</span>
+                            <button type="button" id="imageFilterLogicBtn" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 transition-all tap-active" title="Filter-Logik umschalten">
+                                ODER
+                            </button>
+                        </div>
+                        <div id="imageCatCheckboxList" class="max-h-60 overflow-y-auto p-2 space-y-1">
+                            <!-- Checkbox-Einträge werden per JS eingefügt -->
+                        </div>
+                        <div class="px-3 py-2 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-m3-surfaceContainerLight/40 dark:bg-m3-surfaceContainerHighDark/40">
+                            <button type="button" id="imageCatSelectAllBtn" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline tap-active">Alle auswählen</button>
+                            <button type="button" id="imageCatResetBtn" class="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 tap-active">Zurücksetzen</button>
+                        </div>
+                    </div>
+
                     <label for="imageSortSelect" class="sr-only">Bilder sortieren</label>
                     <select id="imageSortSelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-m3-surfaceContainerLight dark:bg-m3-surfaceContainerDark text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none">
                         <option value="newest">Neueste zuerst</option>
@@ -603,6 +629,7 @@
             renderPromptCategoryPicker();
             renderCategoriesList();
             if (state.activeView === 'images') {
+                renderImageCategoryCheckboxes();
                 renderImageGallery();
             }
         }
@@ -871,108 +898,67 @@
             if (badge) badge.textContent = getAllImagesCount();
         }
 
-        function getFilteredSortedImages() {
-            const q = state.searchQuery.trim().toLowerCase();
-            const sortedCats = getSortedCategories();
-            const catOrderMap = new Map(sortedCats.map((c, idx) => [c.id, idx]));
-            const items = [];
-
-            state.prompts.forEach(p => {
-                if (state.onlyFavorites && !p.isFavorite) return;
-                if (q) {
-                    const hay = `${p.title} ${p.text} ${p.notes || ''}`.toLowerCase();
-                    if (!hay.includes(q)) return;
-                }
-                if (state.selectedCategoryIds.length > 0) {
-                    const pCats = p.categoryIds || [];
-                    const matches = state.filterLogic === 'AND'
-                        ? state.selectedCategoryIds.every(cid => pCats.includes(cid))
-                        : state.selectedCategoryIds.some(cid => pCats.includes(cid));
-                    if (!matches) return;
-                }
-                (p.images || []).forEach((img, idx) => {
-                    const primaryCatId = (p.categoryIds || [])
-                        .slice()
-                        .sort((a, b) => (catOrderMap.get(a) ?? 999) - (catOrderMap.get(b) ?? 999))[0] || null;
-                    items.push({
-                        ...img,
-                        promptId: p.id,
-                        promptTitle: p.title,
-                        promptText: p.text,
-                        categoryIds: p.categoryIds || [],
-                        createdAt: p.createdAt || 0,
-                        imgIndex: idx,
-                        primaryCatOrder: primaryCatId ? (catOrderMap.get(primaryCatId) ?? 999) : 999
-                    });
-                });
-            });
-
-            switch (state.imageSort) {
-                case 'oldest':
-                    items.sort((a, b) => a.createdAt - b.createdAt);
-                    break;
-                case 'title-asc':
-                    items.sort((a, b) => a.promptTitle.localeCompare(b.promptTitle, 'de'));
-                    break;
-                case 'title-desc':
-                    items.sort((a, b) => b.promptTitle.localeCompare(a.promptTitle, 'de'));
-                    break;
-                case 'category':
-                    items.sort((a, b) => {
-                        if (a.primaryCatOrder !== b.primaryCatOrder) return a.primaryCatOrder - b.primaryCatOrder;
-                        return a.promptTitle.localeCompare(b.promptTitle, 'de');
-                    });
-                    break;
-                case 'newest':
-                default:
-                    items.sort((a, b) => b.createdAt - a.createdAt);
-                    break;
+        function updateImageCatFilterButton() {
+            const btnLabel = document.getElementById('imageCatFilterBtnLabel');
+            const badge = document.getElementById('imageCatFilterCountBadge');
+            const logicBtn = document.getElementById('imageFilterLogicBtn');
+            const count = state.selectedCategoryIds.length;
+            if (btnLabel) {
+                btnLabel.textContent = count > 0 ? 'Kategorien' : 'Kategorien filtern';
             }
-            return items;
+            if (badge) {
+                badge.textContent = count;
+                badge.classList.toggle('hidden', count === 0);
+            }
+            if (logicBtn) {
+                logicBtn.textContent = state.filterLogic === 'AND' ? 'UND' : 'ODER';
+            }
         }
 
-        function renderImageGallery() {
-            const gallery = document.getElementById('imageGalleryGrid');
-            const emptyState = document.getElementById('emptyState');
-            const countLabel = document.getElementById('promptCountLabel');
-            const items = getFilteredSortedImages();
-            const totalImgs = getAllImagesCount();
+        function renderImageCategoryCheckboxes() {
+            const list = document.getElementById('imageCatCheckboxList');
+            if (!list) return;
+            updateImageCatFilterButton();
 
-            updateImagesTabBadge();
-            countLabel.textContent = `${items.length} von ${totalImgs} Bild${totalImgs === 1 ? '' : 'ern'}`;
-
-            if (items.length === 0) {
-                gallery.innerHTML = '';
-                document.getElementById('emptyStateTitle').textContent = 'Keine Bilder gefunden';
-                document.getElementById('emptyStateDesc').textContent = 'Zu den aktuellen Filtern gibt es keine verknüpften Bilder. Füge einem Prompt ein Bild hinzu oder setze die Filter zurück.';
-                emptyState.classList.remove('hidden');
-                emptyState.classList.add('flex');
+            const sortedCats = getSortedCategories();
+            if (sortedCats.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400 text-center py-4">Keine Kategorien vorhanden</p>`;
                 return;
             }
 
-            emptyState.classList.add('hidden');
-            emptyState.classList.remove('flex');
+            list.innerHTML = sortedCats.map(cat => {
+                const checked = state.selectedCategoryIds.includes(cat.id);
+                const imgCount = state.prompts.reduce((sum, p) => {
+                    if ((p.categoryIds || []).includes(cat.id)) {
+                        return sum + ((p.images && p.images.length) || 0);
+                    }
+                    return sum;
+                }, 0);
 
-            gallery.innerHTML = items.map((item, idx) => {
-                const firstCat = (item.categoryIds || []).map(cid => state.categories.find(c => c.id === cid)).find(Boolean);
                 return `
-                    <button type="button" data-gallery-idx="${idx}" class="group relative aspect-square rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 transition-all text-left shadow-sm tap-active">
-                        <img src="${item.dataUrl}" alt="${escapeHtml(item.name || item.promptTitle)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                        <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent text-white">
-                            <p class="text-[11px] font-semibold truncate">${escapeHtml(item.promptTitle)}</p>
-                            ${firstCat ? `<span class="inline-flex items-center gap-1 mt-0.5 text-[10px] text-white/90">
-                                <span class="w-1.5 h-1.5 rounded-full" style="background-color:${firstCat.color}"></span>
-                                ${escapeHtml(firstCat.name)}
-                            </span>` : ''}
+                    <label class="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 cursor-pointer transition-colors">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <input type="checkbox" data-img-cat-check="${cat.id}" ${checked ? 'checked' : ''}
+                                class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 accent-indigo-600 shrink-0 cursor-pointer">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${cat.color}"></span>
+                            <span class="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(cat.name)}</span>
                         </div>
-                    </button>
+                        <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">${imgCount}</span>
+                    </label>
                 `;
             }).join('');
 
-            gallery.querySelectorAll('[data-gallery-idx]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const idx = parseInt(btn.getAttribute('data-gallery-idx'), 10);
-                    openLightbox(items, idx);
+            list.querySelectorAll('[data-img-cat-check]').forEach(checkbox => {
+                checkbox.addEventListener('change', () => {
+                    const id = checkbox.getAttribute('data-img-cat-check');
+                    if (checkbox.checked) {
+                        if (!state.selectedCategoryIds.includes(id)) state.selectedCategoryIds.push(id);
+                    } else {
+                        state.selectedCategoryIds = state.selectedCategoryIds.filter(cid => cid !== id);
+                    }
+                    updateImageCatFilterButton();
+                    renderFilterBar();
+                    renderImageGallery();
                 });
             });
         }
@@ -1000,6 +986,7 @@
                 tabPromptsBtn.classList.remove(...activeClasses);
                 tabPromptsBtn.classList.add(...inactiveClasses);
 
+                renderImageCategoryCheckboxes();
                 renderImageGallery();
             } else {
                 imageGallery.classList.add('hidden');
@@ -1007,6 +994,10 @@
                 promptGrid.classList.remove('hidden');
                 imageSortWrapper.classList.add('hidden');
                 imageSortWrapper.classList.remove('flex');
+                const panel = document.getElementById('imageCatFilterPanel');
+                if (panel) panel.classList.add('hidden');
+                const toggleBtn = document.getElementById('imageCatFilterToggleBtn');
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
 
                 tabPromptsBtn.classList.add(...activeClasses);
                 tabPromptsBtn.classList.remove(...inactiveClasses);
@@ -1537,13 +1528,43 @@
                 renderImageGallery();
             });
 
-            // Live Suche
-            const searchInput = document.getElementById('searchInput');
-            const clearSearchBtn = document.getElementById('clearSearchBtn');
-            searchInput.addEventListener('input', () => {
-                state.searchQuery = searchInput.value;
-                clearSearchBtn.classList.toggle('hidden', !searchInput.value);
-                renderCurrentView();
+            // Bilder-Ansicht: Auswahlliste (Checkbox-Dropdown) für Kategorien
+            const imageCatFilterToggleBtn = document.getElementById('imageCatFilterToggleBtn');
+            const imageCatFilterPanel = document.getElementById('imageCatFilterPanel');
+            imageCatFilterToggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = imageCatFilterPanel.classList.toggle('hidden');
+                imageCatFilterToggleBtn.setAttribute('aria-expanded', String(!isHidden));
+                if (!isHidden) {
+                    renderImageCategoryCheckboxes();
+                }
+            });
+            imageCatFilterPanel.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+            document.addEventListener('click', () => {
+                if (!imageCatFilterPanel.classList.contains('hidden')) {
+                    imageCatFilterPanel.classList.add('hidden');
+                    imageCatFilterToggleBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.getElementById('imageFilterLogicBtn').addEventListener('click', () => {
+                state.filterLogic = state.filterLogic === 'OR' ? 'AND' : 'OR';
+                updateImageCatFilterButton();
+                renderFilterBar();
+                renderImageGallery();
+            });
+            document.getElementById('imageCatSelectAllBtn').addEventListener('click', () => {
+                state.selectedCategoryIds = state.categories.map(c => c.id);
+                renderImageCategoryCheckboxes();
+                renderFilterBar();
+                renderImageGallery();
+            });
+            document.getElementById('imageCatResetBtn').addEventListener('click', () => {
+                state.selectedCategoryIds = [];
+                renderImageCategoryCheckboxes();
+                renderFilterBar();
+                renderImageGallery();
             });
             clearSearchBtn.addEventListener('click', () => {
                 searchInput.value = '';
@@ -1573,6 +1594,7 @@
             document.getElementById('filterLogicBtn').addEventListener('click', () => {
                 state.filterLogic = state.filterLogic === 'OR' ? 'AND' : 'OR';
                 renderFilterBar();
+                updateImageCatFilterButton();
                 renderCurrentView();
             });
 
